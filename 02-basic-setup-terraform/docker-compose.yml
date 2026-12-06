@@ -1,0 +1,16 @@
+# LocalStack — local AWS cloud simulator.
+# Start with:  docker compose up -d
+# Stop with:   docker compose down
+services:
+  localstack:
+    image: localstack/localstack:latest
+    container_name: localstack
+    ports:
+      - "4566:4566"   # all AWS APIs are reachable on http://localhost:4566
+    environment:
+      - SERVICES=s3,sqs,sns,dynamodb,iam,sts
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

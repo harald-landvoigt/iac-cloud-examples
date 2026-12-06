@@ -1,0 +1,16 @@
+# Terraform — never commit state or local provider plugins
+.terraform/
+*.tfstate
+*.tfstate.*
+*.crash.log
+
+# Never commit variable values or local overrides
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# LocalStack data
+localstack-data/
