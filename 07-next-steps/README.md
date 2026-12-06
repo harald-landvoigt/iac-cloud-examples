@@ -3,7 +3,7 @@
 ## Clean up
 
 ```bash
-# in every project folder (02, 03, 04/example, 05):
+# in every project folder (02, 03, 04/example, 05, 06/demo):
 terraform destroy
 
 # stop the emulator:

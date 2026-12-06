@@ -14,7 +14,8 @@ machine in Docker — no AWS account, no credit card, no cloud costs.
 | `03-basic-examples` | Create S3, SQS, SNS and DynamoDB resources and verify them with the AWS CLI |
 | `04-modules-reusable` | Package resources into reusable Terraform modules |
 | `05-mini-project-s3-to-sqs` | Small end-to-end project: an S3 upload triggers a message in an SQS queue |
-| `06-next-steps` | Cleanup, state files, switching to real AWS, exercise ideas, more links |
+| `06-mini-project-webservice` | Webshop-style mini project: reusable `webservice` module (ECR + EKS Fargate + Aurora PostgreSQL + API Gateway) with a demo usage |
+| `07-next-steps` | Cleanup, state files, switching to real AWS, exercise ideas, more links |
 
 ## Prerequisites
 
@@ -61,7 +62,10 @@ iac-cloud-examples/
 │   │   └── sqs_queue/            <- reusable module: variables/main/outputs
 │   └── example/                  <- root config that uses both modules
 ├── 05-mini-project-s3-to-sqs/    <- S3 event -> SQS message, reuses modules from 04
-└── 06-next-steps/                <- cleanup, real AWS, exercises, resources
+├── 06-mini-project-webservice/
+│   ├── modules/webservice/       <- reusable module: VPC, ECR, EKS Fargate, Aurora PostgreSQL, API Gateway
+│   └── demo/                     <- example project that uses the module
+└── 07-next-steps/                <- cleanup, real AWS, exercises, resources
 ```
 
 Each numbered folder is a self-contained Terraform project (except `01` and `06`,
