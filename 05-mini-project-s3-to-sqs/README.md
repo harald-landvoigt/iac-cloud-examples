@@ -10,7 +10,7 @@ aws s3 cp file.txt s3://bucket/  →  S3 ObjectCreated event  →  SQS queue  �
 
 ## Files
 
-- `provider.tf` — LocalStack provider config (as in folder `02`)
+- `provider.tf` — AWS Emulator provider config (as in folder `02`)
 - `main.tf` — creates a bucket and a queue via the modules from `04`, then wires
   the S3 bucket notification to the queue
 - `outputs.tf` — prints `bucket_name` and `queue_url`
@@ -18,6 +18,7 @@ aws s3 cp file.txt s3://bucket/  →  S3 ObjectCreated event  →  SQS queue  �
 ## Run
 
 ```bash
+# emulator running + shell pointed at it (see folder 02)
 cd 05-mini-project-s3-to-sqs
 terraform init
 terraform apply        # confirm with "yes"
@@ -28,10 +29,10 @@ terraform apply        # confirm with "yes"
 ```bash
 # 1. upload a file to the bucket created by Terraform
 echo "hello from HTL" > hello.txt
-awslocal s3 cp hello.txt s3://<bucket_name>/hello.txt
+aws s3 cp hello.txt s3://<bucket_name>/hello.txt
 
 # 2. a notification message should now be waiting in the queue
-awslocal sqs receive-message --queue-url <queue_url>
+aws sqs receive-message --queue-url <queue_url>
 ```
 
 The message body is JSON; it contains the bucket and the uploaded key under
@@ -39,9 +40,12 @@ The message body is JSON; it contains the bucket and the uploaded key under
 Pretty-print it with `jq`:
 
 ```bash
-awslocal sqs receive-message --queue-url <queue_url> \
-  | jq -r '.Messages[0].Body' | jq
+aws sqs receive-message --queue-url <queue_url> | jq -r '.Messages[0].Body' | jq
 ```
+
+> If the emulator answers `PutBucketNotification` with `NotImplemented` (HTTP 501),
+> your emulator version does not emulate S3 event notifications yet — check the
+> fidelity scores for your release: https://github.com/aws/aws-emulator/releases
 
 ## Clean up
 

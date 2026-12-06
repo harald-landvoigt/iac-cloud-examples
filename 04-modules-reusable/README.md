@@ -29,7 +29,7 @@ module "logs" {
 │       ├── main.tf
 │       └── outputs.tf
 └── example/                # a root project that USES both modules
-    ├── provider.tf         # LocalStack provider config (as in folder 02)
+    ├── provider.tf         # AWS Emulator provider config (as in folder 02)
     ├── main.tf
     └── outputs.tf
 ```
@@ -41,8 +41,8 @@ cd 04-modules-reusable/example
 terraform init       # also "installs" the local modules — run init again after changing them
 terraform apply
 
-awslocal s3 ls
-awslocal sqs list-queues
+aws s3 ls            # after: source ../../02-basic-setup-terraform/emulator-env.sh
+aws sqs list-queues
 ```
 
 The example creates **two buckets from the same module** (one with versioning

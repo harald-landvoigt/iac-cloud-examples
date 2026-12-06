@@ -9,7 +9,8 @@ terraform {
   }
 }
 
-# Redirect the AWS provider to the local LocalStack simulator (see folder 02).
+# Redirect the AWS provider to the local AWS Emulator (see folder 02:
+# docker compose up + source emulator-env.sh).
 provider "aws" {
   region                      = "us-east-1"
   access_key                  = "test"
@@ -19,14 +20,17 @@ provider "aws" {
   skip_metadata_api_check     = true
   skip_region_validation      = true
 
+  # The emulator serves HTTPS with its own self-signed certificate.
+  insecure = true
+
   s3_use_path_style = true
 
   endpoints {
-    sts      = "http://localhost:4566"
-    iam      = "http://localhost:4566"
-    s3       = "http://localhost:4566"
-    sqs      = "http://localhost:4566"
-    sns      = "http://localhost:4566"
-    dynamodb = "http://localhost:4566"
+    sts      = "https://127.0.0.1:9297"
+    iam      = "https://127.0.0.1:9297"
+    s3       = "https://127.0.0.1:9297"
+    sqs      = "https://127.0.0.1:9297"
+    sns      = "https://127.0.0.1:9297"
+    dynamodb = "https://127.0.0.1:9297"
   }
 }

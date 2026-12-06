@@ -6,9 +6,10 @@
 # in every project folder (02, 03, 04/example, 05):
 terraform destroy
 
-# stop the simulator:
+# stop the emulator:
 cd 02-basic-setup-terraform
 docker compose down
+# note: the emulator keeps all resources in memory — they are gone after the stop
 ```
 
 ## The state file — important
@@ -20,11 +21,23 @@ Terraform stores what it created in `terraform.tfstate`:
 - In a team, use a **remote backend** (e.g. an S3 bucket + DynamoDB lock table) so
   everyone shares one state.
 
-## From the simulator to the real AWS cloud
+## AWS Emulator notes
+
+- All resources are **in memory**: restart the emulator (`docker compose down && up`)
+  for a clean state.
+- The emulator listens on `https://127.0.0.1:9297` only. It normally requires SigV4
+  signatures with generated keys; this repo starts it with `--auth off` for
+  simplicity (see https://docs.aws.amazon.com/emulator/latest/userguide/security.html).
+- Not every API is emulated yet — an unimplemented operation returns HTTP 501
+  `NotImplemented`. Check the per-service fidelity scores per release:
+  https://github.com/aws/aws-emulator/releases
+- Docs: https://docs.aws.amazon.com/emulator/ · GitHub: https://github.com/aws/aws-emulator
+
+## From the emulator to the real AWS cloud
 
 The only difference is the provider configuration. In `provider.tf`:
 
-1. Remove the `endpoints { ... }` block, the `skip_*` flags and `s3_use_path_style`.
+1. Remove the `endpoints { ... }` block, the `skip_*` flags, `insecure` and `s3_use_path_style`.
 2. Remove `access_key` / `secret_key` — use real AWS credentials instead
    (`aws configure`, or better an IAM role / AWS SSO).
 3. Keep the rest of your Terraform code unchanged — that is the power of IaC.
@@ -50,9 +63,10 @@ provider "aws" {
 
 ## More resources
 
+- AWS Emulator docs: https://docs.aws.amazon.com/emulator/
+- AWS Emulator on GitHub: https://github.com/aws/aws-emulator
 - Terraform tutorials (official): https://developer.hashicorp.com/terraform/tutorials
 - Terraform Registry — ready-made community modules: https://registry.terraform.io/
-- LocalStack docs: https://docs.localstack.cloud/
 - AWS CLI command reference: https://docs.aws.amazon.com/cli/latest/reference/
 - AWS workshops: https://aws.amazon.com/workshops/
 - AWS Builder's Library: https://aws.amazon.com/builders-library/

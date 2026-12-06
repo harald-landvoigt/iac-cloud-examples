@@ -10,8 +10,8 @@ terraform {
 }
 
 # The AWS provider normally talks to the real AWS cloud.
-# Here we redirect every service endpoint to the local LocalStack simulator
-# and use dummy credentials, so no AWS account is needed.
+# Here we redirect every service endpoint to the local AWS Emulator
+# (https://127.0.0.1:9297, started via `docker compose up` in this folder).
 provider "aws" {
   region                      = "us-east-1"
   access_key                  = "test"
@@ -21,15 +21,20 @@ provider "aws" {
   skip_metadata_api_check     = true
   skip_region_validation      = true
 
-  # LocalStack expects path-style S3 URLs
+  # The emulator serves HTTPS with its own self-signed certificate.
+  # OK for a local test endpoint — never use insecure against real AWS.
+  insecure = true
+
+  # With an IP address in the endpoint, S3 requests use path-style URLs,
+  # which is what the emulator expects.
   s3_use_path_style = true
 
   endpoints {
-    sts      = "http://localhost:4566"
-    iam      = "http://localhost:4566"
-    s3       = "http://localhost:4566"
-    sqs      = "http://localhost:4566"
-    sns      = "http://localhost:4566"
-    dynamodb = "http://localhost:4566"
+    sts      = "https://127.0.0.1:9297"
+    iam      = "https://127.0.0.1:9297"
+    s3       = "https://127.0.0.1:9297"
+    sqs      = "https://127.0.0.1:9297"
+    sns      = "https://127.0.0.1:9297"
+    dynamodb = "https://127.0.0.1:9297"
   }
 }
