@@ -4,8 +4,9 @@ locals {
 }
 
 # ---------------------------------------------------------------------------
-# Networking: a minimal VPC with two public subnets in different AZs
-# (demo setup — a production VPC would use private subnets + NAT gateways)
+# Networking: a minimal VPC with two public and two private subnets in two AZs
+# (EKS Fargate pods and Aurora PostgreSQL run in the private subnets;
+# a production setup would also add NAT gateways for outbound internet access)
 # ---------------------------------------------------------------------------
 resource "aws_vpc" "this" {
   cidr_block           = var.vpc_cidr
@@ -21,6 +22,15 @@ resource "aws_subnet" "public" {
   availability_zone       = var.availability_zones[count.index]
   map_public_ip_on_launch = true
   tags                    = merge(local.common_tags, { Name = "${local.name}-public-${count.index}" })
+}
+
+resource "aws_subnet" "private" {
+  count                   = 2
+  vpc_id                  = aws_vpc.this.id
+  cidr_block              = cidrsubnet(var.vpc_cidr, 8, count.index + 10)
+  availability_zone       = var.availability_zones[count.index]
+  map_public_ip_on_launch = false
+  tags                    = merge(local.common_tags, { Name = "${local.name}-private-${count.index}" })
 }
 
 resource "aws_internet_gateway" "this" {
@@ -43,6 +53,17 @@ resource "aws_route_table_association" "public" {
   count          = 2
   subnet_id      = aws_subnet.public[count.index].id
   route_table_id = aws_route_table.public.id
+}
+
+resource "aws_route_table" "private" {
+  vpc_id = aws_vpc.this.id
+  tags   = merge(local.common_tags, { Name = "${local.name}-private-rt" })
+}
+
+resource "aws_route_table_association" "private" {
+  count          = 2
+  subnet_id      = aws_subnet.private[count.index].id
+  route_table_id = aws_route_table.private.id
 }
 
 # ---------------------------------------------------------------------------
@@ -103,7 +124,7 @@ resource "aws_eks_cluster" "this" {
   role_arn = aws_iam_role.eks_cluster.arn
 
   vpc_config {
-    subnet_ids = aws_subnet.public[*].id
+    subnet_ids = concat(aws_subnet.public[*].id, aws_subnet.private[*].id)
   }
 
   tags = local.common_tags
@@ -112,13 +133,13 @@ resource "aws_eks_cluster" "this" {
 }
 
 resource "aws_eks_fargate_profile" "default" {
-  cluster_name         = aws_eks_cluster.this.name
-  fargate_profile_name = "${local.name}-fp"
+  cluster_name           = aws_eks_cluster.this.name
+  fargate_profile_name   = "${local.name}-fp"
   pod_execution_role_arn = aws_iam_role.fargate_pod.arn
-  subnet_ids           = aws_subnet.public[*].id
+  subnet_ids             = aws_subnet.private[*].id
 
   selector {
-    namespace = "webservice"   # pods in this Kubernetes namespace run on Fargate
+    namespace = "webservice" # pods in this Kubernetes namespace run on Fargate
   }
 
   tags = local.common_tags
@@ -153,7 +174,7 @@ resource "aws_security_group" "db" {
 
 resource "aws_db_subnet_group" "this" {
   name       = "${local.name}-db-subnets"
-  subnet_ids = aws_subnet.public[*].id
+  subnet_ids = aws_subnet.private[*].id
   tags       = local.common_tags
 }
 
@@ -179,9 +200,9 @@ resource "aws_rds_cluster" "this" {
 
 # ---------------------------------------------------------------------------
 # API Gateway (HTTP API) in front of the webservice.
-# The demo uses a MOCK integration, so the API answers without a running backend.
-# In real AWS you would point the integration at the Fargate service
-# (via VPC link / NLB) or at a Lambda function.
+# HTTP APIs only support proxy integrations (HTTP_PROXY or AWS_PROXY), not MOCK.
+# The demo points HTTP_PROXY at var.backend_url; in real AWS you would point it
+# at the Fargate service (via VPC link / NLB) or at a Lambda function.
 # ---------------------------------------------------------------------------
 resource "aws_apigatewayv2_api" "this" {
   name          = "${local.name}-api"
@@ -189,26 +210,18 @@ resource "aws_apigatewayv2_api" "this" {
   tags          = local.common_tags
 }
 
-resource "aws_apigatewayv2_integration" "mock" {
+resource "aws_apigatewayv2_integration" "backend" {
   api_id                 = aws_apigatewayv2_api.this.id
-  integration_type       = "MOCK"
-  integration_method     = "GET"
-  payload_format_version = "2.0"
-}
-
-resource "aws_apigatewayv2_integration_response" "mock_200" {
-  api_id                   = aws_apigatewayv2_api.this.id
-  integration_id           = aws_apigatewayv2_integration.mock.id
-  integration_response_key = "/200"
-  response_templates = {
-    "application/json" = "{\"message\": \"Hello from the webservice module\"}"
-  }
+  integration_type       = "HTTP_PROXY"
+  integration_method     = "ANY"
+  integration_uri        = var.backend_url
+  payload_format_version = "1.0"
 }
 
 resource "aws_apigatewayv2_route" "get_root" {
   api_id    = aws_apigatewayv2_api.this.id
   route_key = "GET /"
-  target    = "integrations/${aws_apigatewayv2_integration.mock.id}"
+  target    = "integrations/${aws_apigatewayv2_integration.backend.id}"
 }
 
 resource "aws_apigatewayv2_stage" "default" {

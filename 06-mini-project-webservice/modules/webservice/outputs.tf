@@ -8,6 +8,11 @@ output "subnet_ids" {
   value       = aws_subnet.public[*].id
 }
 
+output "private_subnet_ids" {
+  description = "IDs of the two private subnets (used by EKS Fargate and Aurora)"
+  value       = aws_subnet.private[*].id
+}
+
 output "ecr_repository_name" {
   description = "Name of the ECR repository (Docker image repo)"
   value       = aws_ecr_repository.app.name

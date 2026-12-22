@@ -20,7 +20,7 @@ stack. The module lives in `modules/webservice/`, the demo that uses it in `demo
 | EKS Fargate | `aws_eks_cluster` + `aws_eks_fargate_profile` | Kubernetes that runs your containers **without you managing servers** (Fargate = serverless compute for pods) |
 | Aurora PostgreSQL | `aws_rds_cluster` (engine `aurora-postgresql`, Serverless v2) | Relational database, wire-compatible with PostgreSQL |
 | API Gateway | `aws_apigatewayv2_api` + integration + route + stage | Public HTTPS endpoint in front of the webservice |
-| VPC | `aws_vpc` + 2 subnets + internet gateway | Network that EKS and the database live in |
+| VPC | `aws_vpc` + 2 public + 2 private subnets + internet gateway | Network that EKS Fargate and the database live in (private subnets for Fargate & Aurora) |
 
 The module also creates the IAM roles EKS needs (cluster role, Fargate pod
 execution role) and a security group for the database.

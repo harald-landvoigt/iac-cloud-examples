@@ -40,6 +40,12 @@ variable "db_serverless_max_capacity" {
   default     = 2
 }
 
+variable "backend_url" {
+  description = "Upstream URL for the API Gateway HTTP_PROXY demo integration (in real AWS, replace with a VPC Link / NLB target for EKS)"
+  type        = string
+  default     = "https://example.com"
+}
+
 variable "tags" {
   description = "Tags applied to all resources"
   type        = map(string)

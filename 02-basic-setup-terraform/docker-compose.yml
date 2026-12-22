@@ -9,7 +9,7 @@ services:
     ports:
       - "127.0.0.1:9297:9297"   # HTTPS endpoint of the emulator, local machine only
     environment:
-      - HOME=${HOME}            # same paths inside and outside the container
+      - HOME=/home/emulator     # matches Dockerfile HOME and volume mount target
       - EMULATOR_BIND_ADDRESS=0.0.0.0
     volumes:
       # the emulator writes its certificate (ca.pem) and config to ~/.aws/emulator/<port>/
